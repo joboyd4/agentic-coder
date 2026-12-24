@@ -1,0 +1,47 @@
+mode: solo
+automation:
+  autoCommit: true
+  autoPush: false
+  autoDeploy: false
+  skipPrReview: true
+  skipApprovalPrompts: false
+execution:
+  maxParallelAgents: 3
+  maxParallelPerRepo: 1
+  queueOverflow: pause
+modelRouting:
+  enabled: true
+  routingRules:
+    simple:
+      model: claude-3-haiku
+      tasks:
+        - lint_fixes
+        - import_organization
+        - simple_refactors
+        - documentation_updates
+    standard:
+      model: claude-3-5-sonnet
+      tasks:
+        - feature_implementation
+        - bug_fixes
+        - api_integration
+    complex:
+      model: claude-3-opus
+      tasks:
+        - architecture_decisions
+        - complex_debugging
+        - security_analysis
+        - performance_optimization
+notifications:
+  enabled: false
+  channels: {}
+guardrails:
+  maxFilesPerRequirement: 20
+  maxLinesChanged: 500
+  blockedOperations:
+    - force_push
+    - drop_table
+    - rm_rf
+  requireApprovalFor:
+    - schema_changes
+    - dependency_updates

@@ -1,0 +1,5 @@
+orchestrator:
+  status: idle
+currentPhase: init
+currentRequirements: []
+queue: []

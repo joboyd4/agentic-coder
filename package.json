@@ -1,0 +1,21 @@
+{
+  "name": "agentic-coder",
+  "version": "0.1.0",
+  "description": "Agentic coding harness for autonomous software development",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "pnpm -r build",
+    "dev": "pnpm -r --parallel dev",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "harness": "pnpm --filter harness-cli exec harness"
+  },
+  "keywords": ["agentic", "ai", "coding", "automation", "claude"],
+  "author": "",
+  "license": "MIT",
+  "packageManager": "pnpm@9.0.0",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
