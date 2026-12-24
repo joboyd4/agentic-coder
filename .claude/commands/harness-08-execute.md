@@ -4,6 +4,7 @@ Execute requirements wave by wave, implementing features and verifying acceptanc
 
 ## Context
 - Read `.harness/state.yaml` to check current state
+- Read `.harness/config.yaml` for mode, automation settings and guardrails (REQUIRED, see Automation and Guardrails below)
 - Read `.harness/waves/wave-*.yaml` to find current wave
 - Read `.harness/requirements/*.yaml` for requirement details
 - Read `.harness/research/architecture.yaml` for structure guidance
@@ -16,6 +17,7 @@ Systematically implement requirements:
 - Verify acceptance criteria
 - Track progress in state files
 - Handle failures gracefully
+- Commit, push and deploy according to the config
 
 ## Prerequisites
 - Architecture should be designed (`.harness/waves/` exists)
@@ -35,6 +37,10 @@ Systematically implement requirements:
    - Check all dependent waves are complete
    - Check all requirement dependencies are satisfied
    - If not, inform user and suggest what to complete first
+
+   Then prepare for automation:
+   - Load `.harness/config.yaml` and state the active mode and automation settings in one line
+   - Run the git preflight in the Automation section
 
 3. **Update wave status**
    When starting a wave, update `.harness/waves/wave-N.yaml`:
@@ -86,6 +92,10 @@ Systematically implement requirements:
       failureReason: "Description of what failed"
       ```
 
+   e. **Commit and push**
+      If the requirement is `done`, follow the Automation section.
+      Never commit a failed requirement as if it were complete.
+
 5. **Handle failures**
    If a requirement fails:
    - Document the failure reason
@@ -107,6 +117,8 @@ Systematically implement requirements:
      failed: 1
      skipped: 0
    ```
+
+   Then open the pull request and/or deploy, following the Automation section.
 
 7. **Update global state**
    Update `.harness/state.yaml`:
@@ -132,6 +144,77 @@ Systematically implement requirements:
    - Wave progress (X of Y requirements)
    - Overall progress (X of Y total requirements)
    - Next steps
+
+## Automation
+
+Follow `automation` in `.harness/config.yaml`. The individual settings decide what
+happens; `mode` only describes the usual combination. Treat a missing setting as `false`.
+
+| Setting | When true | When false |
+|---------|-----------|------------|
+| `autoCommit` | Commit each completed requirement without asking | Ask before committing |
+| `autoPush` | Push after each commit without asking | Ask once at the end of the wave |
+| `autoDeploy` | Deploy after each completed wave without asking (`staging` = staging only) | Do not deploy; mention that it is available |
+| `skipPrReview` | Work directly on the current branch, no pull request | Use a feature branch and pull request |
+| `skipApprovalPrompts` | Skip routine "shall I continue?" prompts | Confirm before starting each wave |
+
+Usual combinations:
+- **solo:** commits go straight to the current branch
+- **team:** feature branch, pull request, passing CI and human review before merge
+- **hybrid:** pull request flow, with automatic push and staging deploys
+
+`skipApprovalPrompts` never bypasses the Guardrails section.
+
+### Git preflight
+Before the first change:
+1. If this is not a git repository, offer to run `git init`. If declined, skip all git steps.
+2. If there are uncommitted changes that are not from the harness, list them and keep them out of harness commits.
+3. If pushing is needed and there is no remote, ask for one. Do not create a remote repository without asking.
+4. If `skipPrReview` is false, create or switch to the branch `harness/wave-N` (or `harness/REQ-XXX` for a single requirement).
+
+### Commit
+- Only after acceptance criteria pass
+- Stage only the files changed for this requirement, plus its `.harness/` updates. Do not use `git add -A`.
+- Never commit secrets (`.env`, credentials, keys). Stop and tell the user if one is staged.
+- Message: `REQ-XXX: <requirement title>`
+
+### Push
+- Push the current branch, setting the upstream the first time
+- If the push is rejected, fetch and integrate the remote changes, re-run tests, then push again. Never force push.
+- If signing in is required, stop and give the user the exact login command. Continue once they have signed in.
+
+### Pull request (when `skipPrReview` is false)
+- After the wave completes and the branch is pushed, open one pull request listing its requirements and test results
+- If `autoPush` is false, ask before pushing and opening it
+- Report the CI result and fix failures caused by this work
+- Never merge or approve it. A person does that.
+
+### Deploy
+Deploy only when all of these are true:
+- Every requirement in the wave is `done` and the full test suite and build pass
+- The code being deployed is committed and pushed
+- For production with `skipPrReview: false`, the pull request has been merged by a person
+
+Find the deploy command in this order:
+1. `deploy.staging` or `deploy.production` in `.harness/config.yaml`
+2. The project's existing deploy script or CI workflow. If pushing already triggers a deploy, do not deploy again; watch that one.
+3. Otherwise ask the user once, then save the answer:
+   ```yaml
+   deploy:
+     staging: "command"
+     production: "command"
+   ```
+
+`autoDeploy: true` means production; `autoDeploy: staging` means staging only and never production.
+After deploying, check that the app responds and report the URL. If it fails, stop and
+report the error. Ask before rolling back.
+
+## Guardrails
+
+Follow `guardrails` in `.harness/config.yaml` in every mode:
+- **`maxFilesPerRequirement` / `maxLinesChanged`:** check with git before committing, counting new files and excluding lockfiles and generated files. If over the limit, stop and ask whether to split the requirement or allow it.
+- **`blockedOperations`:** never run these, even when automation is on. If one seems necessary, explain why and let the user do it.
+- **`requireApprovalFor`:** ask before making these changes, even when `skipApprovalPrompts` is true.
 
 ## Execution Modes
 
@@ -164,6 +247,7 @@ Execute all remaining waves in sequence.
 - Updated `.harness/waves/wave-N.yaml` files
 - Updated `.harness/state.yaml`
 - Implemented code and features
+- Commits, pushes, pull requests and deploys, as configured
 
 ## State Update
 Update `.harness/state.yaml`:

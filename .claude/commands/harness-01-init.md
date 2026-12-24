@@ -39,16 +39,36 @@ Create the harness directory structure and configuration files for autonomous so
      waves/
    ```
 
-3. **Create config.yaml**
-   Write `.harness/config.yaml`:
+3. **Choose the mode**
+   Ask the user: "How are you working on this project: solo, team or hybrid?"
+   Explain the options:
+   - **solo:** you are the only one coding. Commits, pushes and deploys to production automatically, with no pull requests.
+   - **team:** commits automatically, asks before pushing, and uses pull requests that a person merges. No automatic deploys.
+   - **hybrid:** commits, pushes and deploys to staging automatically, and uses pull requests that a person merges.
+
+   Use the matching values in the next step:
+
+   | Setting | solo | team | hybrid |
+   |---------|------|------|--------|
+   | `autoCommit` | true | true | true |
+   | `autoPush` | true | false | true |
+   | `autoDeploy` | true | false | staging |
+   | `skipPrReview` | true | false | false |
+   | `skipApprovalPrompts` | true | false | false |
+
+   If reinitializing, show the current settings and keep any the user does not want changed,
+   including a saved `deploy` section.
+
+4. **Create config.yaml**
+   Write `.harness/config.yaml` with the values for the chosen mode (solo shown here):
    ```yaml
    mode: solo
    automation:
      autoCommit: true
-     autoPush: false
-     autoDeploy: false
+     autoPush: true
+     autoDeploy: true  # true = production | staging | false
      skipPrReview: true
-     skipApprovalPrompts: false
+     skipApprovalPrompts: true
    execution:
      maxParallelAgents: 3
      maxParallelPerRepo: 1
@@ -65,7 +85,7 @@ Create the harness directory structure and configuration files for autonomous so
        - dependency_updates
    ```
 
-4. **Create state.yaml**
+5. **Create state.yaml**
    Write `.harness/state.yaml`:
    ```yaml
    orchestrator:
@@ -75,13 +95,13 @@ Create the harness directory structure and configuration files for autonomous so
    queue: []
    ```
 
-5. **Create helper directories**
+6. **Create helper directories**
    Also create:
    - `prototypes/screens/`
    - `design-system/tokens/`
    - `design-system/components/`
 
-6. **Update .gitignore**
+7. **Update .gitignore**
    Add these entries if not present:
    ```
    # Harness
@@ -91,6 +111,10 @@ Create the harness directory structure and configuration files for autonomous so
    .harness/analytics/
    .harness/checkpoints/
    ```
+
+8. **Confirm the settings**
+   Show the chosen mode and its automation settings, and say they can be changed at any
+   time in `.harness/config.yaml`.
 
 ## Outputs
 - `.harness/config.yaml`
