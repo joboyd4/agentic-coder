@@ -14,12 +14,11 @@
     "noEmit": false,
     "outDir": "dist",
     "rootDir": "src",
-    "baseUrl": ".",
     "paths": {
-      "@harness/core": ["packages/harness-core/src"],
-      "@harness/cli": ["packages/harness-cli/src"],
-      "@harness/types": ["packages/types/src"],
-      "@harness/contracts": ["packages/contracts/src"]
+      "@harness/core": ["./packages/harness-core/src"],
+      "@harness/cli": ["./packages/harness-cli/src"],
+      "@harness/types": ["./packages/types/src"],
+      "@harness/contracts": ["./packages/contracts/src"]
     }
   },
   "exclude": ["node_modules", "dist"]
