@@ -19,6 +19,16 @@ Comprehensive quality assurance:
 - Some requirements should be implemented
 - Project should have testable code
 
+## Telemetry
+Record the test run and security scan as described in the Telemetry section of
+`/harness-08-execute`, with `--stage quality`:
+```
+telemetry run test --scope full --stage quality -- <test command>
+telemetry start security --stage quality
+telemetry end <id> --result pass --findings <real issues found>
+```
+Always run these in full. The `checks` settings do not apply to this phase.
+
 ## Instructions
 
 1. **Coverage Analysis**
@@ -244,4 +254,5 @@ currentPhase: quality
 - Address critical security issues first
 - Fix failing tests
 - Add tests for uncovered acceptance criteria
+- Run `/harness-optimize` to see which checks were worth their time
 - Run `/harness-status` to see overall project status

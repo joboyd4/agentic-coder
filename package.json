@@ -9,6 +9,7 @@
     "dev": "pnpm -r --parallel dev",
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
+    "test:telemetry": "node --test .claude/harness/telemetry.test.mjs",
     "harness": "pnpm --filter harness-cli exec harness"
   },
   "keywords": ["agentic", "ai", "coding", "automation", "claude"],

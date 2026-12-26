@@ -46,7 +46,7 @@ Create the harness directory structure and configuration files for autonomous so
    - **team:** commits automatically, asks before pushing, and uses pull requests that a person merges. No automatic deploys.
    - **hybrid:** commits, pushes and deploys to staging automatically, and uses pull requests that a person merges.
 
-   Use the matching values in the next step:
+   Use the matching values when creating `config.yaml`:
 
    | Setting | solo | team | hybrid |
    |---------|------|------|--------|
@@ -59,7 +59,19 @@ Create the harness directory structure and configuration files for autonomous so
    If reinitializing, show the current settings and keep any the user does not want changed,
    including a saved `deploy` section.
 
-4. **Create config.yaml**
+4. **Choose the repository**
+   Check for an existing git repository and remote. If a remote is already set, show it and
+   skip this question. Otherwise ask: "Where should this project's repository live?"
+   - **New GitHub repository:** ask for the owner and name (default: the folder name) and
+     whether it is private (default) or public.
+   - **Existing remote:** ask for the URL.
+   - **Local only:** git history on this computer, no remote. Set `autoPush: false` and
+     `autoDeploy: false` in `config.yaml`, and tell the user.
+
+   If the project is inside a synced folder (OneDrive, Dropbox, iCloud), warn that syncing can
+   lock or corrupt files in `.git`, and suggest moving it first.
+
+5. **Create config.yaml**
    Write `.harness/config.yaml` with the values for the chosen mode (solo shown here):
    ```yaml
    mode: solo
@@ -73,6 +85,12 @@ Create the harness directory structure and configuration files for autonomous so
      maxParallelAgents: 3
      maxParallelPerRepo: 1
      queueOverflow: pause
+   checks:  # tuned by /harness-optimize
+     regression:
+       perRequirement: auto  # auto | full | affected
+     codeReview:
+       perRequirement: auto  # auto | always | risky
+     skipUnchanged: false
    guardrails:
      maxFilesPerRequirement: 20
      maxLinesChanged: 500
@@ -85,7 +103,7 @@ Create the harness directory structure and configuration files for autonomous so
        - dependency_updates
    ```
 
-5. **Create state.yaml**
+6. **Create state.yaml**
    Write `.harness/state.yaml`:
    ```yaml
    orchestrator:
@@ -95,13 +113,13 @@ Create the harness directory structure and configuration files for autonomous so
    queue: []
    ```
 
-6. **Create helper directories**
+7. **Create helper directories**
    Also create:
    - `prototypes/screens/`
    - `design-system/tokens/`
    - `design-system/components/`
 
-7. **Update .gitignore**
+8. **Update .gitignore**
    Add these entries if not present:
    ```
    # Harness
@@ -112,14 +130,28 @@ Create the harness directory structure and configuration files for autonomous so
    .harness/checkpoints/
    ```
 
-8. **Confirm the settings**
-   Show the chosen mode and its automation settings, and say they can be changed at any
-   time in `.harness/config.yaml`.
+9. **Set up the repository**
+   Do this after `.gitignore` is written:
+   - Run `git init -b main` if this is not already a git repository.
+   - Commit only the harness files created here. Do not use `git add -A`. List any other
+     uncommitted files and leave them alone. Never commit secrets.
+   - **New GitHub repository:** run `gh repo create <owner>/<name> --private --source . --remote origin`
+     (or `--public` if chosen). If the name is taken, ask for another.
+   - **Existing remote:** run `git remote add origin <url>`. If it already has commits,
+     fetch and ask how to integrate them. Never force push.
+   - Push with `git push -u origin HEAD`. In team mode, ask before pushing.
+   - If signing in is required, give the user the exact login command and continue once
+     they have signed in.
+
+10. **Confirm the settings**
+    Show the chosen mode, its automation settings and the repository location, and say the
+    settings can be changed at any time in `.harness/config.yaml`.
 
 ## Outputs
 - `.harness/config.yaml`
 - `.harness/state.yaml`
 - Directory structure as listed above
+- Git repository with a first commit, plus a remote unless local only
 
 ## State Update
 Set `currentPhase: init` in `.harness/state.yaml`

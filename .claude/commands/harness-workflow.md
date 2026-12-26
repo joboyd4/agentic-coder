@@ -60,6 +60,7 @@ Display the following workflow overview, marking the current phase:
 ║  ├─────────────────────────────────────────────────────────────────────────┤ ║
 ║  │                                                                         │ ║
 ║  │  /harness-status       View current progress & status                   │ ║
+║  │  /harness-optimize     Find and cut wasted build time                   │ ║
 ║  │  /harness-workflow     Display this workflow overview                   │ ║
 ║  │                                                                         │ ║
 ║  └─────────────────────────────────────────────────────────────────────────┘ ║
@@ -81,6 +82,7 @@ Display the following workflow overview, marking the current phase:
 | `/harness-08-execute` | Execute requirements | Implemented code, updated status |
 | `/harness-09-quality` | Quality analysis | coverage-analysis.yaml, test-results.yaml, security-analysis.yaml |
 | `/harness-status` | View progress | (read-only) |
+| `/harness-optimize` | Improve the build process from its history | Approved changes to config.yaml |
 | `/harness-workflow` | Show workflow | (read-only) |
 
 ## Flexible Execution
@@ -109,6 +111,8 @@ While the numbered order is recommended, you can:
 │   └── REQ-XXX.yaml         # Individual requirements
 ├── waves/
 │   └── wave-N.yaml          # Wave definitions
+├── analytics/
+│   └── events.jsonl         # Build telemetry, used by /harness-optimize
 └── quality/
     ├── coverage-analysis.yaml
     ├── test-results.yaml

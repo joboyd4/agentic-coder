@@ -41,6 +41,7 @@ Systematically implement requirements:
    Then prepare for automation:
    - Load `.harness/config.yaml` and state the active mode and automation settings in one line
    - Run the git preflight in the Automation section
+   - Find the telemetry script (see Telemetry) and record the start of the wave
 
 3. **Update wave status**
    When starting a wave, update `.harness/waves/wave-N.yaml`:
@@ -53,6 +54,7 @@ Systematically implement requirements:
    For each requirement in the wave:
 
    a. **Start requirement**
+      Record the start (see Telemetry).
       Update `.harness/requirements/REQ-XXX.yaml`:
       ```yaml
       status: in_progress
@@ -77,6 +79,8 @@ Systematically implement requirements:
             verifiedAt: "2024-01-01T00:00:00Z"
             notes: "Verification details"
         ```
+      Then run the regression tests and code review that the Checks section calls for.
+      Fix the problems they find before continuing.
 
    d. **Complete requirement**
       If all criteria pass:
@@ -91,6 +95,7 @@ Systematically implement requirements:
       failedAt: "2024-01-01T00:00:00Z"
       failureReason: "Description of what failed"
       ```
+      Record the end, with the result and number of attempts (see Telemetry).
 
    e. **Commit and push**
       If the requirement is `done`, follow the Automation section.
@@ -106,7 +111,8 @@ Systematically implement requirements:
    - Log the decision in state
 
 6. **Complete the wave**
-   When all requirements in wave are done:
+   When all requirements in wave are done, run the end-of-wave checks in the Checks section
+   and record the end of the wave. If they find problems, fix them first.
    Update `.harness/waves/wave-N.yaml`:
    ```yaml
    status: complete
@@ -144,6 +150,79 @@ Systematically implement requirements:
    - Wave progress (X of Y requirements)
    - Overall progress (X of Y total requirements)
    - Next steps
+
+## Checks
+
+`checks` in `.harness/config.yaml` decides how much checking each requirement gets.
+`/harness-optimize` tunes it from the build history.
+
+| Setting | Values |
+|---------|--------|
+| `regression.perRequirement` | `full`: full suite after every requirement. `affected`: only tests affected by the change, but the full suite if it is over `fullAboveLines` lines. `auto` or missing: use your judgement. |
+| `codeReview.perRequirement` | `always`: review every requirement's diff. `risky`: only if it is over `alwaysAboveLines` lines. `auto` or missing: use your judgement. |
+| `skipUnchanged` | `true`: skip a test, build, lint or review that already passed on exactly this code. Ask the script with `check-unchanged`; do not guess. |
+
+If you cannot tell which tests are affected, run the full suite.
+
+These always apply, whatever the settings say:
+- **Sensitive changes** get the full suite and a code review: authentication, permissions,
+  payments, personal data, secrets, database schema or migrations, public APIs, dependencies,
+  and build or deploy configuration.
+- **End of wave:** run the full suite. Review the combined diff of every requirement that was
+  not reviewed on its own.
+- **Before a deploy:** the full suite and build must pass on the code being deployed. Never use
+  `skipUnchanged` here.
+
+## Telemetry
+
+Record what the build spends time on, so `/harness-optimize` can improve it. Use
+`.claude/harness/telemetry.mjs` if the project has it, otherwise
+`"$HOME/.claude/harness/telemetry.mjs"`. Shown as `telemetry` below; run it with `node`.
+Telemetry never blocks the build: if the script is missing, say so once and carry on.
+
+The script measures time and change size itself. Never make up or estimate a value.
+
+**Requirements and waves**
+```
+telemetry start requirement --req REQ-001 --wave 1      # prints an id
+telemetry end <id> --result pass --attempts 1           # 2 or more if it needed rework
+telemetry start wave --wave 1
+telemetry end <id> --result pass
+```
+
+**Tests, builds and lint:** wrap the command, which keeps its output and exit code
+```
+telemetry run test --scope full --req REQ-001 -- pnpm test
+telemetry run test --scope affected --req REQ-001 -- pnpm test auth
+telemetry run test --scope full --stage wave --wave 1 -- pnpm test
+telemetry run build --stage deploy -- pnpm build
+```
+- Leave out `--req` for end-of-wave and deploy runs. Use `--stage deploy` before a deploy.
+- Run checks before committing, so the size of the change can be measured.
+- Add `--sensitive` for sensitive changes.
+- A failed run counts as one real problem. Correct that when it is not true, using the id the run printed:
+  `telemetry note <id> --findings 3`, or `telemetry note <id> --findings 0 --flaky` for a failure
+  unrelated to the change.
+- Tests written first and expected to fail are not regression runs. Do not record them.
+
+**Reviews**
+```
+telemetry start review --req REQ-001
+telemetry end <id> --result pass --findings 0
+```
+`--findings` is the number of real problems that led to a fix. Do not count style remarks,
+false alarms or suggestions you did not act on.
+
+**Waiting for the user:** record around every question, so their time is not counted as build time
+```
+telemetry start wait --kind routine --req REQ-001       # routine | guardrail | question
+telemetry end <id> --result pass                        # fail if they said no
+```
+
+**Problems found late:** when the user, CI or production reports a bug in finished work
+```
+telemetry defect --found-by user --req REQ-001 --reason "login fails on Safari"
+```
 
 ## Automation
 
@@ -248,6 +327,7 @@ Execute all remaining waves in sequence.
 - Updated `.harness/state.yaml`
 - Implemented code and features
 - Commits, pushes, pull requests and deploys, as configured
+- Telemetry in `.harness/analytics/events.jsonl`
 
 ## State Update
 Update `.harness/state.yaml`:
@@ -260,4 +340,5 @@ orchestrator:
 ## Next Step
 - Run `/harness-status` to see progress
 - Run `/harness-08-execute` again for next wave
+- Run `/harness-optimize` after a wave or two to cut wasted time
 - When all waves complete, run `/harness-09-quality` for testing and security analysis
